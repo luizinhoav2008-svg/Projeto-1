@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Lista de Alunos</title>
+
+  <style>
+    *{
+      margin:0;
+      padding:0;
+      box-sizing:border-box;
+      font-family: Arial, sans-serif;
+    }
+
+    body{
+      background:#f4f6f9;
+      padding:40px;
+      color:#222;
+    }
+
+    .container{
+      max-width:700px;
+      margin:auto;
+      background:white;
+      border-radius:16px;
+      padding:30px;
+      box-shadow:0 8px 25px rgba(0,0,0,0.08);
+    }
+
+    h1{
+      text-align:center;
+      margin-bottom:25px;
+      color:#1f2937;
+    }
+
+    .input-area{
+      display:flex;
+      gap:10px;
+      margin-bottom:25px;
+    }
+
+    input{
+      flex:1;
+      padding:14px;
+      border:1px solid #d1d5db;
+      border-radius:10px;
+      font-size:16px;
+      outline:none;
+    }
+
+    input:focus{
+      border-color:#2563eb;
+    }
+
+    button{
+      padding:14px 20px;
+      border:none;
+      border-radius:10px;
+      background:#2563eb;
+      color:white;
+      cursor:pointer;
+      font-weight:bold;
+      transition:0.2s;
+    }
+
+    button:hover{
+      background:#1d4ed8;
+    }
+
+    .status{
+      margin-bottom:15px;
+      font-size:14px;
+      color:#555;
+    }
+
+    table{
+      width:100%;
+      border-collapse:collapse;
+      overflow:hidden;
+      border-radius:12px;
+    }
+
+    th{
+      background:#111827;
+      color:white;
+      padding:14px;
+      text-align:left;
+    }
+
+    td{
+      padding:14px;
+    }
+
+    /* Lista zebrada */
+    tbody tr:nth-child(odd){
+      background:#f9fafb;
+    }
+
+    tbody tr:nth-child(even){
+      background:#e5e7eb;
+    }
+
+    tbody tr:hover{
+      background:#dbeafe;
+    }
+
+    .contador{
+      margin-top:15px;
+      text-align:right;
+      font-size:14px;
+      color:#666;
+    }
+
+    .loading{
+      opacity:0.6;
+      pointer-events:none;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="container">
+    <h1>Lista de Alunos</h1>
+
+    <div class="input-area">
+      <input 
+        type="text" 
+        id="nomeAluno" 
+        placeholder="Digite o nome do aluno"
+      />
+      <button onclick="adicionarAluno()">Adicionar</button>
+    </div>
+
+    <div class="status" id="status"></div>
+
+    <table>
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Nome</th>
+        </tr>
+      </thead>
+      <tbody id="listaAlunos"></tbody>
+    </table>
+
+    <div class="contador" id="contador"></div>
+  </div>
+
+  <script>
+    /*
+    =====================================================
+    CONFIGURE AQUI
+    =====================================================
+
+    1) Crie uma planilha no Google Sheets
+
+    2) Vá em:
+       Extensões > Apps Script
+
+    3) Apague tudo e cole ESTE CÓDIGO:
+
+    -----------------------------------------------------
+
+    function doGet() {
+      const sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName("Alunos");
+
+      const dados = sheet.getDataRange().getValues();
+
+      let alunos = [];
+
+      for (let i = 1; i < dados.length; i++) {
+        if (dados[i][0]) {
+          alunos.push(dados[i][0]);
+        }
+      }
+
+      alunos.sort((a, b) => a.localeCompare(b, 'pt-BR'));
+
+      return ContentService
+        .createTextOutput(JSON.stringify(alunos))
+        .setMimeType(ContentService.MimeType.JSON);
+    }
+
+    function doPost(e) {
+      const sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName("Alunos");
+
+      const data = JSON.parse(e.postData.contents);
+
+      sheet.appendRow([data.nome]);
+
+      return ContentService
+        .createTextOutput(JSON.stringify({
+          sucesso: true
+        }))
+        .setMimeType(ContentService.MimeType.JSON);
+    }
+
+    -----------------------------------------------------
+
+    4) Crie uma aba chamada:
+       Alunos
+
+    5) Na linha 1 coloque:
+       Nome
+
+    6) Clique em:
+       Implantar > Nova implantação
+
+    Tipo:
+       Aplicativo da Web
+
+    Permissões:
+       Qualquer pessoa
+
+    7) Copie a URL e coloque abaixo
+    */
+
+    const API_URL = "COLE_AQUI_SUA_URL_DO_GOOGLE_SCRIPT";
+
+    const lista = document.getElementById("listaAlunos");
+    const statusEl = document.getElementById("status");
+    const contador = document.getElementById("contador");
+
+    async function carregarAlunos() {
+      try {
+        statusEl.innerText = "Carregando alunos...";
+
+        const response = await fetch(API_URL);
+        const alunos = await response.json();
+
+        renderizarLista(alunos);
+
+        statusEl.innerText = "";
+      } catch (erro) {
+        console.error(erro);
+        statusEl.innerText = "Erro ao carregar alunos.";
+      }
+    }
+
+    function renderizarLista(alunos) {
+      lista.innerHTML = "";
+
+      alunos.sort((a, b) => a.localeCompare(b, 'pt-BR'));
+
+      alunos.forEach((nome, index) => {
+        lista.innerHTML += `
+          <tr>
+            <td>${index + 1}</td>
+            <td>${nome}</td>
+          </tr>
+        `;
+      });
+
+      contador.innerText = `Total de alunos: ${alunos.length}`;
+    }
+
+    async function adicionarAluno() {
+      const input = document.getElementById("nomeAluno");
+
+      const nome = input.value.trim();
+
+      if (!nome) {
+        alert("Digite um nome.");
+        return;
+      }
+
+      document.body.classList.add("loading");
+
+      try {
+
+        await fetch(API_URL, {
+          method: "POST",
+          body: JSON.stringify({
+            nome: nome
+          })
+        });
+
+        input.value = "";
+
+        await carregarAlunos();
+
+      } catch (erro) {
+        console.error(erro);
+        alert("Erro ao salvar aluno.");
+      }
+
+      document.body.classList.remove("loading");
+    }
+
+    document
+      .getElementById("nomeAluno")
+      .addEventListener("keypress", function(e){
+        if(e.key === "Enter"){
+          adicionarAluno();
+        }
+      });
+
+    carregarAlunos();
+  </script>
+
+</body>
+</html>
